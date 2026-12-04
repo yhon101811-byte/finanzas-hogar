@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanzas Hogar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a household money tool the two of them use every fortnight
+   IDEA the newspaper graphics desk ledger: ruled rows, big figures, one verdict per screen
+   PICTURE the live numbers of each module drawn large (verdict, tiles, bars) above editable ledgers
+   COLOUR pale pink band, ink, teal for actions, green/amber/claret for the money state
+   TYPE Libre Franklin 800 for titles and figures, Libre Franklin for text
+   LAYOUT pink band with title + verdict tiles, tabs, then ledgers; phones stack rows into cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#161210);--band:light-dark(#ffe3dc,#2a1c18);--ink:light-dark(#1a1817,#f3ece9);--mut:light-dark(#5e5552,#b9aeaa);--line:light-dark(#ecdcd7,#3a2e2a);--card:light-dark(#fff6f3,#1f1815);--teal:light-dark(#0d7680,#5cc0c9);--ok:light-dark(#1d7a49,#62cf93);--warn:light-dark(#985a00,#f2b24e);--bad:light-dark(#990f3d,#ff7c9e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--band);padding-top:20px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(24px,3.2vw,32px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.top small{display:block;font-size:14px;color:var(--mut);font-weight:400;letter-spacing:0}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sync{font-size:13px;color:var(--mut);white-space:nowrap}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+nav a{flex:none;padding:12px 14px;color:var(--ink);text-decoration:none;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{border-color:var(--ink);font-weight:700}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+main{padding-top:24px;padding-bottom:64px}
+h2{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h3{font-size:20px;font-weight:800;margin:28px 0 8px;letter-spacing:-.01em}
+.lead{color:var(--mut);margin:0 0 18px;max-width:70ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:14px 0 8px}
+.tile{background:var(--card);border-top:3px solid var(--line);padding:12px 14px}
+.tile p{margin:0;font-size:14px;color:var(--mut)}
+.tile b{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:800;white-space:nowrap;letter-spacing:-.01em}
+.tile.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--bg))}
+.tile.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--bg))}
+.tile.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,var(--bg))}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px 40px;align-items:start}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--mut);padding:6px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:2px 6px;height:44px;vertical-align:middle}
+th.n,td.n{text-align:right}
+tfoot td{border-bottom:0;border-top:2px solid var(--ink);font-weight:700;white-space:nowrap}
+td.calc{white-space:nowrap;font-variant-numeric:tabular-nums}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:4px;padding:7px 6px;width:100%;min-height:40px}
+input:hover,select:hover{border-color:var(--line)}
+input:focus,select:focus{border-color:var(--teal);background:var(--bg)}
+input.n{text-align:right;font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--teal);margin:0 6px}
+.field{border-color:var(--line);background:var(--bg)}
+tr.paid input:not([type=checkbox]){color:var(--mut);text-decoration:line-through}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--card)}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+button.add{border-style:dashed;margin-top:8px}
+button.x{border:0;min-height:40px;width:40px;padding:0;font-size:22px;color:var(--mut);background:none}
+button.x:hover{color:var(--bad)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar i{display:block;height:14px;background:var(--teal)}
+.bar i.bad{background:var(--bad)}.bar i.ok{background:var(--ok)}.bar i.warn{background:var(--warn)}
+.bar em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500}
+.cuadre{background:var(--card);padding:6px 16px 16px;border-top:3px solid var(--ink)}
+.cuadre .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:10px;align-items:center;min-height:44px;border-bottom:1px solid var(--line)}
+.cuadre .r b,.cuadre .r span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cuadre .big{font-size:24px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.row input,.row select{width:auto;flex:1 1 140px}
+.note{font-size:14px;color:var(--mut);margin:8px 0}
+.err{color:var(--bad);font-size:14px}
+.msg{padding:14px 16px;background:var(--card);border-top:3px solid var(--bad);margin:16px 0}
+.panel{background:var(--card);padding:4px 16px 16px;margin-top:20px}
+.empty{color:var(--mut);padding:20px 0}
+@media(max-width:600px){
+ table{font-size:14px}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .tile{padding:10px 12px}.tile b{font-size:18px}
+ .stack thead{display:none}
+ .stack tr{display:grid;padding:8px 40px 8px 0;border-bottom:2px solid var(--line);position:relative}
+ .stack td.d{position:absolute;top:6px;right:0;min-height:0}
+ .stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;height:auto;min-height:40px;padding:0}
+ .stack td::before{content:attr(data-l);font-size:13px;color:var(--mut);flex:none}
+ .stack td input,.stack td select{max-width:62%}
+ .stack td.calc{justify-content:space-between}
+ .stack tfoot tr{display:flex;justify-content:space-between}
+ .stack tfoot td:empty{display:none}
+ .bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}
+}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Finanzas del hogar<small>Stev y Nathy</small></h1>
+   <div class="tools"><span class="sync" id="sync">Conectando…</span><button id="undo" type="button">Deshacer</button></div>
+  </div>
+  <nav id="nav" aria-label="Módulos">
+   <a href="#dashboard">Resumen</a><a href="#gastos">Gastos quincena</a><a href="#ingresos">Ingresos</a><a href="#salidas">Salidas fijas</a><a href="#quincena-1">1ª quincena</a><a href="#quincena-2">2ª quincena</a><a href="#deudas">Deudas</a><a href="#mama">Mamá</a><a href="#planes">Planes</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap" id="main"><p class="empty">Cargando los datos…</p></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const KEYS=['ingresos','salidas','q1','q2','actual','deudas','mama','planes','historial'];
+const S={};const busy={};const undo=[];const got=new Set();
+let db=null,ready=false,readOnly=false,pending=false,mamaQ='',mamaN=60,saveErr='';
+const main=document.getElementById('main');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R=n=>Math.round(+n||0);
+const fm=n=>{n=R(n);return(n<0?'−$':'$')+Math.abs(n).toLocaleString('es-CO')};
+const fp=n=>R(n).toLocaleString('es-CO');
+const fM=n=>Math.abs(n)>=1e6?(n<0?'−$':'$')+(Math.abs(n)/1e6).toFixed(1).replace('.',',')+' M':fm(n);
+const num=v=>{v=String(v).trim();const neg=/^[-−]/.test(v);const n=parseFloat(v.replace(/[^\d,]/g,'').replace(',','.'))||0;return neg?-n:n};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sum=(a,f)=>(a||[]).reduce((t,x)=>t+(+f(x)||0),0);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const st=(lib,base)=>lib<0?'bad':(base>0&&lib/base<.05)?'warn':'ok';
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const getP=(o,p)=>p===''?o:p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+const setP=(o,p,v)=>{const k=p.split('.');const last=k.pop();getP(o,k.join('.'))[last]=v};
+const TPL={
+ ingreso:{nombre:'',salario:0,deducciones:0,nota:''},
+ salida:()=>({id:uid(),nombre:'',valor:0,nota:''}),
+ linea:{nombre:'',valor:0},
+ gasto:{nombre:'',valor:0,pagado:false},
+ adicional:{nombre:'',valor:0,tipo:'gasto',pagado:false},
+ credito:{nombre:'',cuotas:0,cuota:0,saldo:0},
+ plan:{nombre:'',valor:0,cantidad:1}};
+
+function norm(){
+ S.ingresos=S.ingresos||{items:[]};S.salidas=S.salidas||{items:[]};
+ for(const q of['q1','q2']){S[q]=S[q]||{};S[q].ingresos=S[q].ingresos||[];S[q].salidas=S[q].salidas||[];S[q].extras=S[q].extras||[]}
+ S.actual=S.actual||{nombre:'Quincena actual',ingresos:[],salidas:[]};const a=S.actual;
+ a.ingresos=a.ingresos||[];a.salidas=a.salidas||[];a.adicionales=a.adicionales||[];a.cuentas=a.cuentas||{ste:0,nathy:0,efectivo:0};
+ S.deudas=S.deudas||{};S.deudas.creditos=S.deudas.creditos||[];S.deudas.otras=S.deudas.otras||[];
+ S.mama=S.mama||{fondoInicial:0,movs:[]};S.mama.movs=S.mama.movs||[];
+ S.planes=S.planes||{grupos:[]};S.historial=S.historial||{items:[]};
+}
+
+/* ---------- cálculos ---------- */
+const ingMes=()=>sum(S.ingresos.items,x=>x.salario-x.deducciones);
+const salMes=()=>sum(S.salidas.items,x=>x.valor);
+const salById=id=>S.salidas.items.find(x=>x.id===id);
+function tplCalc(t){
+ const sal=t.salidas.map((x,i)=>({x,i,s:salById(x.ref)})).filter(o=>o.s);
+ const ti=sum(t.ingresos,x=>x.valor);const ts=sum(sal,o=>o.s.valor*o.x.factor)+sum(t.extras,x=>x.valor);
+ return{sal,ti,ts,res:ti-ts};
+}
+function actCalc(a){
+ const gas=a.salidas.concat(a.adicionales.filter(x=>x.tipo!=='ingreso'));
+ const ti=sum(a.ingresos,x=>x.valor)+sum(a.adicionales.filter(x=>x.tipo==='ingreso'),x=>x.valor);
+ const ts=sum(gas,x=>x.valor);const pg=sum(gas.filter(x=>x.pagado),x=>x.valor);
+ const fpag=ts-pg,lib=ti-ts,deb=fpag+lib;const c=a.cuentas||{};
+ const ten=(+c.ste||0)+(+c.nathy||0)+(+c.efectivo||0);
+ return{ti,ts,pg,fpag,lib,deb,ten,des:deb-ten};
+}
+function mamaCalc(){
+ const m=S.mama;const idx=m.movs.map((x,i)=>i).sort((a,b)=>(m.movs[a].fecha||'').localeCompare(m.movs[b].fecha||'')||a-b);
+ let s=+m.fondoInicial||0;const saldo={};let ing=0,gas=0;
+ for(const i of idx){const x=m.movs[i];const v=+x.valor||0;if(x.tipo==='ingreso'){s+=v;ing+=v}else{s-=v;gas+=v}saldo[i]=s}
+ return{idx,saldo,total:s,ing,gas};
+}
+const dstate=d=>Math.abs(d)<1?'ok':d>0?'bad':'warn';
+
+/* ---------- tabla editable genérica ---------- */
+function cell(key,base,r,i,c){
+ const p=base+'.'+i+'.'+c.f,v=r[c.f],a=`data-k="${key}" data-p="${esc(p)}"`;
+ const lab=` data-l="${esc(c.h)}"`;
+ if(c.t==='calc')return`<td class="calc ${c.n?'n':''} ${c.cls?c.cls(r,i):''}"${lab}>${c.calc(r,i)}</td>`;
+ if(c.t==='check')return`<td${lab}><input type="checkbox" ${a} data-t="check" ${v?'checked':''} aria-label="${esc(c.h)}"></td>`;
+ if(c.t==='sel')return`<td${lab}><select ${a} data-t="${c.numv?'num':'text'}" aria-label="${esc(c.h)}">${c.opts.map(([o,l])=>`<option value="${o}" ${String(o)===String(v)?'selected':''}>${l}</option>`).join('')}</select></td>`;
+ if(c.t==='money')return`<td class="n"${lab}><input class="n" inputmode="numeric" ${a} data-t="money" value="${esc(fp(v))}" aria-label="${esc(c.h)}"></td>`;
+ if(c.t==='num')return`<td class="n"${lab}><input class="n" type="number" ${a} data-t="num" value="${esc(v??'')}" aria-label="${esc(c.h)}"></td>`;
+ if(c.t==='date')return`<td${lab}><input type="date" ${a} data-t="text" value="${esc(v)}" aria-label="${esc(c.h)}"></td>`;
+ return`<td${lab}><input ${a} data-t="text" value="${esc(v)}" placeholder="${esc(c.ph||'')}" aria-label="${esc(c.h)}"></td>`;
+}
+function table(key,base,cols,o={}){
+ const list=getP(S[key],base)||[];
+ const rows=o.rows||list.map((r,i)=>[r,i]);
+ const head=cols.map(c=>`<th class="${c.t==='money'||c.n||c.t==='num'?'n':''}">${esc(c.h)}</th>`).join('')+(o.nodel?'':'<th><span hidden>Quitar</span></th>');
+ const body=rows.map(([r,i])=>`<tr class="${o.rowcls?o.rowcls(r,i):''}">${cols.map(c=>cell(key,base,r,i,c)).join('')}${o.nodel?'':`<td class="d" data-l=""><button class="x" type="button" data-del="${key}|${esc(base)}|${i}" aria-label="Quitar fila">×</button></td>`}</tr>`).join('');
+ const foot=o.foot?`<tfoot><tr>${o.foot.map(f=>`<td class="${f&&f.n?'n':''}">${f?f.h:''}</td>`).join('')}${o.nodel?'':'<td></td>'}</tr></tfoot>`:'';
+ const add=o.add?`<button class="add" type="button" data-add="${key}|${esc(base)}|${o.add}">+ ${esc(o.addLabel||'Agregar fila')}</button>`:'';
+ return`<div class="scroll"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${body||''}</tbody>${foot}</table></div>${rows.length?'':'<p class="empty">Sin filas todavía.</p>'}${add}`;
+}
+const tile=(l,v,c='')=>`<div class="tile ${c}"><p>${l}</p><b class="${c}">${v}</b></div>`;
+const bars=(items,max)=>`<div class="bars">${items.map(([l,v,c])=>`<div class="bar"><span title="${esc(l)}">${esc(l)}</span><span><i class="${c||''}" style="width:${max?Math.max(1,Math.abs(v)/max*100):0}%"></i></span><em class="${c||''}">${fm(v)}</em></div>`).join('')}</div>`;
+
+/* ---------- vistas ---------- */
+const V={};
+V.dashboard=()=>{
+ const im=ingMes(),sm=salMes(),res=im-sm,a=actCalc(S.actual),q1=tplCalc(S.q1),q2=tplCalc(S.q2),m=mamaCalc();
+ const dc=sum(S.deudas.creditos,x=>x.saldo),dot=sum(S.deudas.otras,x=>x.valor);
+ const title=res<0?`Este mes salen ${fm(-res)} más de lo que entra`:`Este mes sobran ${fm(res)}`;
+ const sal=[...S.salidas.items].sort((x,y)=>y.valor-x.valor);
+ const h=S.historial.items.slice(-12);
+ const hmax=Math.max(1,...h.map(x=>Math.abs(x.libre)));
+ return`<h2 class="${res<0?'bad':''}">${title}</h2>
+ <p class="lead">Ingresos netos del módulo Ingresos contra la suma de las salidas fijas. Verde si sobra más del 5 %, amarillo si sobra menos, rojo si estamos en negativo.</p>
+ <div class="tiles">${tile('Ingresos del mes',fm(im))}${tile('Salidas fijas del mes',fm(sm))}${tile('Resultado del mes',fm(res),st(res,im))}${tile('Libre quincena actual',fm(a.lib),st(a.lib,a.ti))}${tile('Desfase de cuentas',fm(a.des),dstate(a.des))}${tile('Fondo mamá',fm(m.total),m.total<0?'bad':m.total<50000?'warn':'ok')}</div>
+ <div class="cols">
+ <section><h3>Quincenas</h3>
+  ${bars([[S.actual.nombre||'Quincena actual',a.lib,st(a.lib,a.ti)],['Plantilla 1ª quincena',q1.res,st(q1.res,q1.ti)],['Plantilla 2ª quincena',q2.res,st(q2.res,q2.ti)]],Math.max(1,Math.abs(a.lib),Math.abs(q1.res),Math.abs(q2.res)))}
+  <p class="note">Quincena actual: pagado ${fm(a.pg)} · falta por pagar ${fm(a.fpag)} · tenemos ${fm(a.ten)}</p>
+  <h3>Deudas</h3>
+  <div class="tiles">${tile('Créditos',fM(dc))}${tile('Cuotas al mes',fm(sum(S.deudas.creditos,x=>x.cuota)))}${tile('Otras deudas',fM(dot))}</div>
+  <h3>Historial de quincenas</h3>
+  ${h.length?bars(h.map(x=>[x.nombre,x.libre,st(x.libre,x.ingresos)]),hmax):'<p class="note">Cuando cierren una quincena en Gastos quincena, su resultado aparecerá aquí para comparar.</p>'}
+ </section>
+ <section><h3>Salidas fijas por rubro</h3>${bars(sal.map(x=>[x.nombre,x.valor]),sal.length?sal[0].valor:1)}</section>
+ </div>`;
+};
+
+V.gastos=()=>{
+ const A=S.actual,c=actCalc(A);
+ return`<h2>Gastos de la quincena</h2>
+ <div class="row"><label for="qn" class="note" style="margin:0">Quincena</label><input id="qn" class="field" data-k="actual" data-p="nombre" data-t="text" value="${esc(A.nombre)}" style="flex:3 1 240px"></div>
+ <div class="tiles">${tile('Ingresos',fm(c.ti))}${tile('Salidas',fm(c.ts))}${tile('Hemos pagado',fm(c.pg),'ok')}${tile('Falta por pagar',fm(c.fpag),c.fpag>0?'warn':'ok')}${tile('Libre',fm(c.lib),st(c.lib,c.ti))}</div>
+ <div class="cols">
+ <section>
+  <h3>Salidas</h3><p class="note">Marquen la casilla cuando ya esté pagado.</p>
+  ${table('actual','salidas',[{h:'Pagado',f:'pagado',t:'check'},{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'}],{add:'gasto',addLabel:'Agregar salida',rowcls:r=>r.pagado?'paid':'',foot:[null,{h:'Total'},{h:fm(sum(A.salidas,x=>x.valor)),n:1}]})}
+  <h3>Gastos e ingresos adicionales</h3><p class="note">Lo que no estaba en la plantilla: un regalo, una entrada extra.</p>
+  ${table('actual','adicionales',[{h:'Pagado',f:'pagado',t:'check'},{h:'Tipo',f:'tipo',t:'sel',opts:[['gasto','Gasto'],['ingreso','Ingreso']]},{h:'Concepto',f:'nombre',ph:'Regalo cumpleaños'},{h:'Valor',f:'valor',t:'money'}],{add:'adicional',addLabel:'Agregar adicional',rowcls:r=>r.pagado&&r.tipo!=='ingreso'?'paid':''})}
+  <h3>Ingresos</h3>
+  ${table('actual','ingresos',[{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'}],{add:'linea',addLabel:'Agregar ingreso',foot:[{h:'Total'},{h:fm(sum(A.ingresos,x=>x.valor)),n:1}]})}
+ </section>
+ <section>
+  <h3>Cuadre de cuentas</h3>
+  <div class="cuadre">
+   <div class="r"><span>Hemos pagado</span><b class="ok">${fm(c.pg)}</b></div>
+   <div class="r"><span>Falta por pagar</span><b class="warn">${fm(c.fpag)}</b></div>
+   <div class="r"><span>Debemos tener</span><b>${fm(c.deb)}</b></div>
+   <p class="note">Lo que hay hoy. Escríbanlo ustedes:</p>
+   <div class="r"><label for="c-ste">Cuenta Ste</label><input id="c-ste" class="n field" inputmode="numeric" data-k="actual" data-p="cuentas.ste" data-t="money" value="${esc(fp(A.cuentas.ste))}"></div>
+   <div class="r"><label for="c-nathy">Cuenta Nathy</label><input id="c-nathy" class="n field" inputmode="numeric" data-k="actual" data-p="cuentas.nathy" data-t="money" value="${esc(fp(A.cuentas.nathy))}"></div>
+   <div class="r"><label for="c-ef">Efectivo</label><input id="c-ef" class="n field" inputmode="numeric" data-k="actual" data-p="cuentas.efectivo" data-t="money" value="${esc(fp(A.cuentas.efectivo))}"></div>
+   <div class="r"><span>Tenemos</span><b>${fm(c.ten)}</b></div>
+   <div class="r"><span>Desfase</span><b class="big ${dstate(c.des)}">${fm(c.des)}</b></div>
+   <p class="${dstate(c.des)}" style="margin:12px 0 0">${Math.abs(c.des)<1?'Las cuentas cuadran.':c.des>0?`Faltan ${fm(c.des)}: hay menos plata de la que debería.`:`Sobran ${fm(-c.des)}: hay más plata de la esperada.`}</p>
+  </div>
+  <div class="panel">
+   <h3 style="margin-top:12px">Cerrar quincena</h3>
+   <p class="note">Guarda esta quincena en el historial y arranca una nueva desde la plantilla, con nada pagado y las cuentas en cero.</p>
+   <div class="row"><select id="np" class="field" aria-label="Plantilla"><option value="q1">Plantilla 1ª quincena</option><option value="q2" ${A.plantilla==='q1'?'selected':''}>Plantilla 2ª quincena</option></select>
+   <input id="nn" class="field" placeholder="1ª quincena de enero 2027" aria-label="Nombre de la nueva quincena"></div>
+   <div class="row"><button class="pri" type="button" data-act="cerrar">Cerrar y empezar nueva</button><span id="cerr" class="err"></span></div>
+  </div>
+ </section>
+ </div>
+ <h3>Historial</h3>
+ ${S.historial.items.length?table('historial','items',[{h:'Quincena',f:'nombre'},{h:'Cerrada',t:'calc',calc:r=>esc(r.cerrada||'')},{h:'Ingresos',t:'calc',n:1,calc:r=>fm(r.ingresos)},{h:'Salidas',t:'calc',n:1,calc:r=>fm(r.salidas)},{h:'Libre',t:'calc',n:1,cls:r=>st(r.libre,r.ingresos),calc:r=>fm(r.libre)},{h:'Desfase',t:'calc',n:1,cls:r=>dstate(r.desfase),calc:r=>fm(r.desfase)}],{rows:S.historial.items.map((r,i)=>[r,i]).reverse()}):'<p class="note">Aún no han cerrado ninguna quincena en la app.</p>'}`;
+};
+
+V.ingresos=()=>{
+ const im=ingMes();
+ return`<h2>Ingresos del mes: ${fm(im)}</h2><p class="lead">Neto = salario menos deducciones. Este total alimenta el resumen del mes.</p>
+ ${table('ingresos','items',[{h:'Quién',f:'nombre'},{h:'Salario',f:'salario',t:'money'},{h:'Deducciones',f:'deducciones',t:'money'},{h:'Neto',t:'calc',n:1,calc:r=>fm(r.salario-r.deducciones)},{h:'Nota',f:'nota'}],{add:'ingreso',addLabel:'Agregar ingreso',foot:[{h:'Total'},{h:fm(sum(S.ingresos.items,x=>x.salario)),n:1},{h:fm(sum(S.ingresos.items,x=>x.deducciones)),n:1},{h:fm(im),n:1},null]})}`;
+};
+
+V.salidas=()=>{
+ const sm=salMes(),fac=(q,id)=>{const s=S[q].salidas.find(x=>x.ref===id);return s?s.factor:0};
+ const opts=[[0,'No va'],[0.5,'Mitad'],[1,'Completo']];
+ const fsel=(q,r)=>`<select data-fac="${q}|${esc(r.id)}" aria-label="${q==='q1'?'1ª':'2ª'} quincena">${opts.map(([o,l])=>`<option value="${o}" ${fac(q,r.id)===o?'selected':''}>${l}</option>`).join('')}</select>`;
+ const rep=r=>{const t=fac('q1',r.id)+fac('q2',r.id);return t===1?'<span class="ok">Completo</span>':t<1?`<span class="warn">Falta ${R((1-t)*100)} %</span>`:`<span class="bad">Doble</span>`};
+ const cols=[{h:'Rubro',f:'nombre'},{h:'Valor mensual',f:'valor',t:'money'},{h:'En la 1ª',t:'calc',calc:r=>fsel('q1',r)},{h:'En la 2ª',t:'calc',calc:r=>fsel('q2',r)},{h:'Reparto',t:'calc',calc:rep},{h:'Nota',f:'nota'}];
+ return`<h2>Salidas fijas: ${fm(sm)} al mes</h2><p class="lead">Cambien aquí cuánto cuesta cada rubro y en qué quincena se paga. Las plantillas de 1ª y 2ª quincena se alimentan de esta lista.</p>
+ ${table('salidas','items',cols,{add:'salida',addLabel:'Agregar rubro',foot:[{h:'Total'},{h:fm(sm),n:1},{h:fm(tplCalc(S.q1).ts-sum(S.q1.extras,x=>x.valor)),n:1},{h:fm(tplCalc(S.q2).ts-sum(S.q2.extras,x=>x.valor)),n:1},null,null]})}
+ <p class="note">“Falta” en Reparto marca rubros que no quedan cubiertos entero entre las dos quincenas; puede ser a propósito.</p>`;
+};
+
+function vq(q,label){
+ const t=S[q],c=tplCalc(t),used=new Set(t.salidas.map(x=>x.ref));
+ const free=S.salidas.items.filter(x=>!used.has(x.id));
+ return`<h2>${label}: ${c.res<0?'faltan '+fm(-c.res):'sobran '+fm(c.res)}</h2><p class="lead">Plantilla con la que arranca cada ${label.toLowerCase()} al cerrarla en Gastos quincena. Los valores salen de Salidas fijas.</p>
+ <div class="tiles">${tile('Ingresos',fm(c.ti))}${tile('Salidas',fm(c.ts))}${tile('Resultado',fm(c.res),st(c.res,c.ti))}</div>
+ <div class="cols"><section><h3>Salidas</h3>
+ ${table(q,'salidas',[{h:'Rubro',t:'calc',calc:(r)=>esc(salById(r.ref)?.nombre)},{h:'Mensual',t:'calc',n:1,calc:r=>fm(salById(r.ref)?.valor)},{h:'Parte',f:'factor',t:'sel',numv:1,opts:[[0.5,'Mitad'],[1,'Completo']]},{h:'En la quincena',t:'calc',n:1,calc:r=>fm((salById(r.ref)?.valor||0)*r.factor)}],{rows:c.sal.map(o=>[o.x,o.i]),foot:[{h:'Total'},null,null,{h:fm(c.ts-sum(t.extras,x=>x.valor)),n:1}]})}
+ ${free.length?`<div class="row"><select id="addref" class="field" aria-label="Rubro fijo">${free.map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}</option>`).join('')}</select><button type="button" data-act="addref|${q}">+ Agregar rubro fijo</button></div>`:''}
+ <h3>Otras salidas de esta plantilla</h3>${table(q,'extras',[{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'}],{add:'linea',addLabel:'Agregar salida'})}
+ </section><section><h3>Ingresos</h3>${table(q,'ingresos',[{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'}],{add:'linea',addLabel:'Agregar ingreso',foot:[{h:'Total'},{h:fm(c.ti),n:1}]})}</section></div>`;
+}
+V['quincena-1']=()=>vq('q1','1ª quincena');
+V['quincena-2']=()=>vq('q2','2ª quincena');
+
+V.deudas=()=>{
+ const D=S.deudas,dc=sum(D.creditos,x=>x.saldo),dot=sum(D.otras,x=>x.valor);
+ const left=r=>r.cuota>0?Math.ceil(r.saldo/r.cuota):0;
+ const fin=r=>{const n=left(r);if(!n)return'';const d=new Date();d.setMonth(d.getMonth()+n);return d.toLocaleDateString('es-CO',{month:'short',year:'numeric'})};
+ return`<h2>Deudas: ${fM(dc+dot)}</h2><p class="lead">Saldo de los créditos más las deudas pequeñas. Cuotas que faltan y fecha de fin son aproximadas: saldo entre cuota.</p>
+ <div class="tiles">${tile('Saldo créditos',fm(dc))}${tile('Cuotas al mes',fm(sum(D.creditos,x=>x.cuota)))}${tile('Otras deudas',fm(dot))}</div>
+ <h3>Créditos</h3>
+ ${table('deudas','creditos',[{h:'Entidad',f:'nombre'},{h:'Cuotas',f:'cuotas',t:'num'},{h:'Valor cuota',f:'cuota',t:'money'},{h:'Saldo',f:'saldo',t:'money'},{h:'Faltan',t:'calc',n:1,calc:r=>left(r)?left(r)+' cuotas':''},{h:'Terminan',t:'calc',calc:r=>esc(fin(r))}],{add:'credito',addLabel:'Agregar crédito',foot:[{h:'Total'},null,{h:fm(sum(D.creditos,x=>x.cuota)),n:1},{h:fm(dc),n:1},null,null]})}
+ <h3>Otras deudas</h3>
+ ${table('deudas','otras',[{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'}],{add:'linea',addLabel:'Agregar deuda',foot:[{h:'Total'},{h:fm(dot),n:1}]})}`;
+};
+
+V.mama=()=>{
+ const m=mamaCalc();const cl=m.total<0?'bad':m.total<50000?'warn':'ok';
+ return`<h2>Fondo mamá: saldo ${fm(m.total)}</h2>
+ <div class="tiles">${tile('Saldo',fm(m.total),cl)}${tile('Fondo inicial',fm(S.mama.fondoInicial))}${tile('Ingresos al fondo',fm(m.ing))}${tile('Gastado',fm(m.gas))}</div>
+ <div class="panel"><h3 style="margin-top:12px">Nuevo movimiento</h3>
+ <div class="row"><input id="mf" class="field" type="date" value="${today()}" aria-label="Fecha"><input id="mc" class="field" placeholder="Salida, cita médica…" aria-label="Concepto" style="flex:3 1 200px"><select id="mt" class="field" aria-label="Tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select><input id="mv" class="field n" inputmode="numeric" placeholder="35.000" aria-label="Valor"><button class="pri" type="button" data-act="mama-add">Agregar</button></div><span id="merr" class="err"></span></div>
+ <div class="row" style="margin-top:20px"><input id="mq" class="field" type="search" placeholder="Buscar: yoga, cita, ingreso…" value="${esc(mamaQ)}" aria-label="Buscar movimientos"><label class="note" style="margin:0">Fondo inicial <input class="field n" style="width:9em" inputmode="numeric" data-k="mama" data-p="fondoInicial" data-t="money" value="${esc(fp(S.mama.fondoInicial))}"></label></div>
+ <div id="mlist">${mamaList(m)}</div>
+ <p class="note">Se corrigieron 7 fechas que tenían el año mal escrito. Las filas “Ajuste: cubrimos saldo negativo” son las veces en que el Excel devolvía el saldo a cero; así el saldo cuadra igual que allá.</p>`;
+};
+function mamaList(m){
+ m=m||mamaCalc();const q=mamaQ.trim().toLowerCase();
+ let rows=m.idx.slice().reverse().filter(i=>!q||(S.mama.movs[i].concepto||'').toLowerCase().includes(q));
+ const tot=rows.length;rows=rows.slice(0,mamaN);
+ return table('mama','movs',[{h:'Fecha',f:'fecha',t:'date'},{h:'Concepto',f:'concepto'},{h:'Tipo',f:'tipo',t:'sel',opts:[['gasto','Gasto'],['ingreso','Ingreso']]},{h:'Valor',f:'valor',t:'money'},{h:'Saldo',t:'calc',n:1,cls:(r,i)=>m.saldo[i]<0?'bad':'',calc:(r,i)=>fm(m.saldo[i])}],{rows:rows.map(i=>[S.mama.movs[i],i]),rowcls:r=>r.tipo==='ingreso'?'ing':''})
+  +(tot>rows.length?`<button class="add" type="button" data-act="mama-more">Ver más (${tot-rows.length} restantes)</button>`:'');
+}
+
+V.planes=()=>{
+ const G=S.planes.grupos;
+ return`<h2>Planes y eventos</h2><p class="lead">Presupuestos aparte que no entran en la quincena: diciembre, cumpleaños, viajes.</p>
+ ${G.map((g,gi)=>{const tot=sum(g.items,x=>x.valor*(x.cantidad??1));return`<section><div class="row" style="margin-top:28px"><input class="field" style="font-size:20px;font-weight:800;flex:3 1 220px" data-k="planes" data-p="grupos.${gi}.nombre" data-t="text" value="${esc(g.nombre)}" aria-label="Nombre del plan"><b style="white-space:nowrap">${fm(tot)}</b><button class="x" type="button" data-del="planes|grupos|${gi}" aria-label="Quitar plan">×</button></div>
+ ${table('planes','grupos.'+gi+'.items',[{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'},{h:'Cantidad',f:'cantidad',t:'num'},{h:'Total',t:'calc',n:1,calc:r=>fm(r.valor*(r.cantidad??1))}],{add:'plan',addLabel:'Agregar concepto',foot:[{h:'Total'},null,null,{h:fm(tot),n:1}]})}</section>`}).join('')}
+ <button type="button" data-act="plan-add" style="margin-top:24px">+ Nuevo plan</button>`;
+};
+
+/* ---------- render ---------- */
+function view(){const h=location.hash.slice(1);return V[h]?h:'dashboard'}
+function render(){
+ pending=false;
+ for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+view());
+ if(!ready)return;
+ const ae=document.activeElement,fk=ae&&main.contains(ae)?(ae.id?'#'+ae.id:ae.dataset.p?`[data-k="${ae.dataset.k}"][data-p="${CSS.escape(ae.dataset.p)}"]`:null):null;
+ let html;try{html=V[view()]()}catch(e){console.error(e);html='<div class="msg">Algo en los datos de este módulo no se pudo leer.</div>'}
+ main.innerHTML=(saveErr?`<div class="msg">${esc(saveErr)}</div>`:'')+html;
+ if(readOnly)for(const el of main.querySelectorAll('input:not(#mq),select,button:not([data-act=mama-more])'))el.disabled=true;
+ if(fk){const el=main.querySelector(fk);if(el)el.focus()}
+}
+function soon(){const ae=document.activeElement;if(ae&&main.contains(ae)&&/INPUT|SELECT/.test(ae.tagName)&&ae.type!=='checkbox'){pending=true;return}render()}
+main.addEventListener('focusout',()=>setTimeout(()=>{if(pending)soon()},0));
+const sync=t=>document.getElementById('sync').textContent=t;
+
+/* ---------- guardar ---------- */
+function change(key,fn,skipRender){if(readOnly||!db)return;undo.push([key,clone(S[key])]);if(undo.length>60)undo.shift();fn(S[key]);save(key);if(!skipRender)render()}
+async function save(key){
+ if(busy[key]){busy[key]=2;return}
+ busy[key]=1;sync('Guardando…');
+ for(;;){
+  try{await db.doc('hogar/'+key).set(clone(S[key]))}
+  catch(e){
+   if(e&&(e.code==='unavailable'||e.code==='deadline-exceeded')){await new Promise(r=>setTimeout(r,700+Math.random()*900));try{await db.doc('hogar/'+key).set(clone(S[key]))}catch(e2){fail(e2)}}
+   else fail(e);
+  }
+  if(busy[key]===2){busy[key]=1;continue}break;
+ }
+ busy[key]=0;if(!Object.values(busy).some(Boolean)&&!saveErr)sync('Guardado');
+}
+function fail(e){
+ const c=e&&e.code;
+ if(c==='permission-denied'){readOnly=true;saveErr='La base de datos no está aceptando cambios. Revisen las reglas de Firestore.';sync('Solo lectura')}
+ else if(c==='resource-exhausted'){saveErr='Se alcanzó el límite gratuito de Firebase por hoy. Mañana vuelve a funcionar.'}
+ else saveErr='No se pudo guardar el último cambio. Revisen la conexión e inténtenlo otra vez.';
+ render();
+}
+
+/* ---------- eventos ---------- */
+main.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.fac){const[q,id]=el.dataset.fac.split('|'),v=+el.value;change(q,t=>{const i=t.salidas.findIndex(x=>x.ref===id);if(!v){if(i>=0)t.salidas.splice(i,1)}else if(i>=0)t.salidas[i].factor=v;else t.salidas.push({ref:id,factor:v})});return}
+ const k=el.dataset.k,p=el.dataset.p;if(!k||!p)return;
+ const t=el.dataset.t;let v=t==='check'?el.checked:t==='money'?num(el.value):t==='num'?(el.value===''?0:+el.value):el.value;
+ if(getP(S[k],p)===v){if(t==='money')el.value=fp(v);return}
+ change(k,o=>setP(o,p,v));
+});
+main.addEventListener('input',e=>{if(e.target.id==='mq'){mamaQ=e.target.value;mamaN=60;document.getElementById('mlist').innerHTML=mamaList();if(readOnly)for(const x of document.querySelectorAll('#mlist input,#mlist select,#mlist button.x'))x.disabled=true}});
+main.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.del){const[k,base,i]=b.dataset.del.split('|');
+  if(k==='salidas'){const id=S.salidas.items[+i].id;change('salidas',o=>o.items.splice(+i,1));for(const q of['q1','q2'])if(S[q].salidas.some(x=>x.ref===id))change(q,t=>{t.salidas=t.salidas.filter(x=>x.ref!==id)})}
+  else change(k,o=>getP(o,base).splice(+i,1));return}
+ if(b.dataset.add){const[k,base,t]=b.dataset.add.split('|');const tp=typeof TPL[t]==='function'?TPL[t]():clone(TPL[t]);change(k,o=>getP(o,base).push(tp));
+  const rows=main.querySelectorAll(`[data-k="${k}"][data-p^="${CSS.escape(base)}."]`);const last=[...rows].filter(x=>x.dataset.t==='text').pop();if(last)last.focus();return}
+ const a=b.dataset.act;if(!a)return;
+ if(a.startsWith('addref|')){const q=a.split('|')[1],id=document.getElementById('addref').value;if(id)change(q,t=>t.salidas.push({ref:id,factor:0.5}))}
+ if(a==='plan-add')change('planes',o=>o.grupos.push({id:uid(),nombre:'Nuevo plan',items:[]}));
+ if(a==='mama-more'){mamaN+=100;document.getElementById('mlist').innerHTML=mamaList()}
+ if(a==='mama-add'){
+  const f=document.getElementById('mf').value,c=document.getElementById('mc').value.trim(),v=num(document.getElementById('mv').value),t=document.getElementById('mt').value,er=document.getElementById('merr');
+  if(!c||!v||!f){er.textContent='Escriban fecha, concepto y valor.';return}
+  change('mama',o=>o.movs.push({id:uid(),fecha:f,concepto:c,valor:Math.abs(v),tipo:t}));
+ }
+ if(a==='cerrar'){
+  const n=document.getElementById('nn').value.trim(),q=document.getElementById('np').value,er=document.getElementById('cerr');
+  if(!n){er.textContent='Escriban el nombre de la nueva quincena.';document.getElementById('nn').focus();return}
+  const A=S.actual,c=actCalc(A);
+  change('historial',h=>h.items.push({nombre:A.nombre,cerrada:today(),ingresos:R(c.ti),salidas:R(c.ts),pagado:R(c.pg),libre:R(c.lib),desfase:R(c.des),detalle:clone(A)}),true);
+  const T=S[q];
+  undo.push(['actual',clone(S.actual)]);
+  S.actual={nombre:n,plantilla:q,ingresos:clone(T.ingresos),
+   salidas:tplCalc(T).sal.map(o=>({nombre:o.s.nombre,valor:R(o.s.valor*o.x.factor),pagado:false})).concat(T.extras.map(x=>({nombre:x.nombre,valor:x.valor,pagado:false}))),
+   adicionales:[],cuentas:{ste:0,nathy:0,efectivo:0}};
+  const u2=undo.pop(),u1=undo.pop();undo.push(['*',[u1,u2]]);
+  save('actual');render();window.scrollTo(0,0);
+ }
+});
+document.getElementById('undo').addEventListener('click',()=>{const u=undo.pop();if(!u||!db||readOnly)return;for(const[k,p]of(u[0]==='*'?u[1]:[u])){S[k]=p;norm();save(k)}render()});
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+render();
+
+/* ---------- conexión ---------- */
+const timer=setTimeout(()=>{if(!ready){ready=true;norm();sync('Sin respuesta de los datos');render()}},10000);
+(async()=>{
+ try{
+  if(!window.firebase)throw new Error('sin sdk');
+  firebase.initializeApp({apiKey:"AIzaSyD60ZWxRIUy3VrhJ_JTC5hulOPoQ38DDbE",authDomain:"finanzas-hogar-f493b.firebaseapp.com",projectId:"finanzas-hogar-f493b",storageBucket:"finanzas-hogar-f493b.firebasestorage.app",messagingSenderId:"732339391683",appId:"1:732339391683:web:5a77e2dd8cb821b8aea676"});
+  db=firebase.firestore();
+  try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
+ }catch(e){clearTimeout(timer);sync('Sin conexión');main.innerHTML='<div class="msg">No se pudo cargar la conexión con los datos. Revisen el internet y recarguen la página.</div>';return}
+ for(const k of KEYS){
+  db.doc('hogar/'+k).onSnapshot(s=>{
+   if(busy[k])return;
+   S[k]=s.exists?clone(s.data()):null;got.add(k);
+   if(!s.metadata.fromCache&&got.size===KEYS.length&&!saveErr)sync('Guardado');
+   if(!ready&&got.size===KEYS.length){
+    if(KEYS.every(x=>!S[x])){if(!s.metadata.fromCache){clearTimeout(timer);sync('Sin datos');main.innerHTML='<div class="msg">Aún no hay datos guardados en la app.</div>'}return}
+    ready=true;clearTimeout(timer);norm();render();return}
+   if(ready){norm();soon()}
+  },e=>{if(e&&e.code==='permission-denied')fail(e);else{sync('Sin conexión con los datos')}});
+ }
+})();
+}
+</script>
+</body>
+</html>
