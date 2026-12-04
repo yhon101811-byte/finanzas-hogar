@@ -79,6 +79,8 @@ button.x:hover{color:var(--bad)}
 .msg{padding:14px 16px;background:var(--card);border-top:3px solid var(--bad);margin:16px 0}
 .panel{background:var(--card);padding:4px 16px 16px;margin-top:20px}
 .empty{color:var(--mut);padding:20px 0}
+.lock{padding-top:48px;padding-bottom:64px}
+[hidden]{display:none!important}
 @media(max-width:600px){
  table{font-size:14px}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -109,6 +111,12 @@ button.x:hover{color:var(--bad)}
   </nav>
  </div>
 </header>
+<form class="wrap lock" id="lock" hidden autocomplete="off">
+ <h2>Escriban el PIN</h2>
+ <p class="lead">Para abrir las finanzas del hogar en este dispositivo.</p>
+ <div class="row"><label for="pin" class="note" style="margin:0">PIN</label><input id="pin" class="field n" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" style="flex:0 1 9em;font-size:24px;letter-spacing:.3em"><button class="pri" type="submit">Entrar</button></div>
+ <p id="pinerr" class="err" role="alert"></p>
+</form>
 <main class="wrap" id="main"><p class="empty">Cargando los datos…</p></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -418,6 +426,7 @@ window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 render();
 
 /* ---------- conexión ---------- */
+function connect(){
 const timer=setTimeout(()=>{if(!ready){ready=true;norm();sync('Sin respuesta de los datos');render()}},10000);
 (async()=>{
  try{
@@ -438,6 +447,21 @@ const timer=setTimeout(()=>{if(!ready){ready=true;norm();sync('Sin respuesta de 
   },e=>{if(e&&e.code==='permission-denied')fail(e);else{sync('Sin conexión con los datos')}});
  }
 })();
+}
+
+/* ---------- PIN ---------- */
+const PINH='056cc3e4b91ffa46435bb981d0d98c329222ca41cf12825a533797330a9cc56e';
+const hash=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const lockEl=document.getElementById('lock'),navEl=document.getElementById('nav'),toolsEl=document.querySelector('.tools');
+function unlock(){lockEl.hidden=true;main.hidden=false;navEl.hidden=false;toolsEl.hidden=false;connect()}
+let saved=false;try{saved=localStorage.getItem('fh-pin')===PINH}catch(e){}
+if(saved)unlock();
+else{main.hidden=true;navEl.hidden=true;toolsEl.hidden=true;lockEl.hidden=false;document.getElementById('pin').focus()}
+lockEl.addEventListener('submit',async e=>{
+ e.preventDefault();const inp=document.getElementById('pin'),err=document.getElementById('pinerr');
+ if(await hash(inp.value.trim())===PINH){try{localStorage.setItem('fh-pin',PINH)}catch(x){}err.textContent='';unlock()}
+ else{err.textContent='PIN incorrecto. Inténtenlo otra vez.';inp.value='';inp.focus()}
+});
 }
 </script>
 </body>
