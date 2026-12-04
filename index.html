@@ -146,7 +146,7 @@ const TPL={
  gasto:{nombre:'',valor:0,pagado:false},
  adicional:{nombre:'',valor:0,tipo:'gasto',pagado:false},
  credito:{nombre:'',cuotas:0,cuota:0,saldo:0},
- plan:{nombre:'',valor:0,cantidad:1}};
+ plan:{tipo:'egreso',nombre:'',valor:0,cantidad:1}};
 
 function norm(){
  S.ingresos=S.ingresos||{items:[]};S.salidas=S.salidas||{items:[]};
@@ -336,9 +336,11 @@ function mamaList(m){
 
 V.planes=()=>{
  const G=S.planes.grupos;
- return`<h2>Planes y eventos</h2><p class="lead">Presupuestos aparte que no entran en la quincena: diciembre, cumpleaños, viajes.</p>
- ${G.map((g,gi)=>{const tot=sum(g.items,x=>x.valor*(x.cantidad??1));return`<section><div class="row" style="margin-top:28px"><input class="field" style="font-size:20px;font-weight:800;flex:3 1 220px" data-k="planes" data-p="grupos.${gi}.nombre" data-t="text" value="${esc(g.nombre)}" aria-label="Nombre del plan"><b style="white-space:nowrap">${fm(tot)}</b><button class="x" type="button" data-del="planes|grupos|${gi}" aria-label="Quitar plan">×</button></div>
- ${table('planes','grupos.'+gi+'.items',[{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'},{h:'Cantidad',f:'cantidad',t:'num'},{h:'Total',t:'calc',n:1,calc:r=>fm(r.valor*(r.cantidad??1))}],{add:'plan',addLabel:'Agregar concepto',foot:[{h:'Total'},null,null,{h:fm(tot),n:1}]})}</section>`}).join('')}
+ const tv=x=>(+x.valor||0)*(x.cantidad??1),isIng=x=>x.tipo==='ingreso';
+ return`<h2>Planes y eventos</h2><p class="lead">Presupuestos aparte que no entran en la quincena: diciembre, cumpleaños, viajes. Anoten de dónde sale la plata (ingresos) y a qué se va (egresos); el saldo es lo que queda.</p>
+ ${G.map((g,gi)=>{const ing=sum(g.items.filter(isIng),tv),eg=sum(g.items.filter(x=>!isIng(x)),tv),sal=ing-eg,c=ing||eg?st(sal,ing):'';return`<section><div class="row" style="margin-top:32px"><input class="field" style="font-size:20px;font-weight:800;flex:3 1 220px" data-k="planes" data-p="grupos.${gi}.nombre" data-t="text" value="${esc(g.nombre)}" aria-label="Nombre del plan"><button class="x" type="button" data-del="planes|grupos|${gi}" aria-label="Quitar plan">×</button></div>
+ <div class="tiles">${tile('Ingresos',fm(ing),'ok')}${tile('Egresos',fm(eg))}${tile(sal<0?'Faltan':'Saldo disponible',fm(sal),c)}</div>
+ ${table('planes','grupos.'+gi+'.items',[{h:'Tipo',f:'tipo',t:'sel',opts:[['egreso','Egreso'],['ingreso','Ingreso']]},{h:'Concepto',f:'nombre'},{h:'Valor',f:'valor',t:'money'},{h:'Cantidad',f:'cantidad',t:'num'},{h:'Total',t:'calc',n:1,cls:r=>isIng(r)?'ok':'',calc:r=>(isIng(r)?'+':'−')+fm(tv(r)).replace('−','')}],{add:'plan',addLabel:'Agregar concepto',foot:[{h:'Saldo'},null,null,null,{h:`<span class="${c}">${fm(sal)}</span>`,n:1}]})}</section>`}).join('')}
  <button type="button" data-act="plan-add" style="margin-top:24px">+ Nuevo plan</button>`;
 };
 
